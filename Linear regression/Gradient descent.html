@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Gradient descent</title>
+<meta name="claude:search" content="An interactive animation of gradient descent for linear regression on 30 points. Drag the start position of m and b on a contour plot, set the step size k with a slider, then play or scrub through the steps. Two graphs side by side show the fitted line and the path over the cost surface. Also: least squares visualiser, learning rate demo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#191919);--card:light-dark(#f2f2f2,#2a2a2a);--ink:light-dark(#191919,#efefef);--soft:light-dark(#5e5e5e,#b3b3b3);--grid:light-dark(#e5e5e5,#333333);--ring:light-dark(#9a9a9a,#777777);--pt:#378ADD;--path:#D85A30;--min:#1D9E75}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 16px}
+h1{font-size:26px;line-height:1.2;font-weight:600;margin:0 0 16px}
+.row{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+button{font:inherit;min-height:44px;min-width:88px;padding:0 14px;color:var(--ink);background:none;border:1px solid var(--ring);border-radius:8px;cursor:pointer}
+input[type=range]{flex:1;height:44px;accent-color:var(--path)}
+:focus-visible{outline:2px solid var(--pt);outline-offset:2px}
+#ko{font-weight:600;min-width:68px;font-variant-numeric:tabular-nums}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.cards div{background:var(--card);border-radius:8px;padding:10px 14px;font-size:14px;color:var(--soft)}
+.cards b{display:block;font-size:20px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+svg{display:block;width:100%}svg text{font-size:12px;fill:var(--soft)}
+#B{touch-action:none;cursor:crosshair}
+</style></head><body><main>
+<h1>Gradient descent</h1>
+<div class="row"><button id="pl">Pause</button><button id="rs">Restart</button><input type="range" id="s" min="0" max="1000" value="0" step="1" aria-label="Animation position"></div>
+<div class="row"><label for="k">k</label><input type="range" id="k" min="1" max="80" value="10" step="1"><span id="ko">0.00010</span></div>
+<div class="cards"><div>Step<b id="oi">0</b></div><div>m<b id="om">0.010</b></div><div>b<b id="ob">0.010</b></div><div>Cost<b id="oc">11097.8</b></div></div>
+<div class="plots">
+<svg id="A" viewBox="0 0 330 300" role="img" aria-label="Data points and the current line"></svg>
+<svg id="B" viewBox="0 0 330 300" role="img" aria-label="Path of m and b over cost contours. Drag to set the start."></svg>
+</div></main>
+<script>
+{
+const P=[[0.4,33.6],[0.8,28.0],[1.4,27.7],[1.6,23.5],[1.8,26.4],[2.4,28.7],[2.7,23.4],[3.1,17.9],[3.2,24.4],[3.8,26.2],[4.3,16.4],[4.6,16.2],[5.0,21.8],[5.1,25.8],[5.6,15.7],[6.1,13.7],[7.2,21.3],[7.6,15.7],[8.4,12.7],[8.8,9.1],[8.9,14.1],[9.0,7.0],[9.1,5.6],[9.2,10.7],[9.2,12.9],[9.5,6.8],[9.6,12.1],[9.6,14.3],[9.8,6.8],[9.9,14.2]];
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const cost=(m,b)=>{let c=0;for(const p of P){const d=p[1]-(m*p[0]+b);c+=d*d}return c};
+let end='';
+// Same method as the C++ code: derivative = change in cost / change in m (or b)
+function run(m,b,k){let pm=0,pb=0;const r=[];end='';
+ for(let i=0;i<200000;i++){
+  if(!isFinite(m)||!isFinite(b)){end=' (nan)';break}
+  r.push([m,b]);
+  if(Math.abs(m)+Math.abs(b)>1e6){end=' (diverged)';break}
+  if(Math.abs(m-pm)<1e-7&&Math.abs(b-pb)<1e-7){end=' (done)';break}
+  const c=cost(m,b),dm=(c-cost(pm,b))/(m-pm),db=(c-cost(m,pb))/(b-pb);pm=m;pb=b;m-=k*dm;b-=k*db}
+ return r}
+function el(g,t,a,txt){const e=document.createElementNS(NS,t);for(const q in a)e.setAttribute(q,a[q]);if(txt!==undefined)e.textContent=txt;g.appendChild(e);return e}
+const L=36,R=322,T=26,Bt=264,cl=v=>Math.max(-9999,Math.min(9999,v));
+function frame(g,x0,x1,y0,y1,xt,yt,xl,yl,id){
+ const X=v=>cl(L+(v-x0)/(x1-x0)*(R-L)),Y=v=>cl(Bt-(v-y0)/(y1-y0)*(Bt-T));
+ const c=el(el(g,'defs',{}),'clipPath',{id});el(c,'rect',{x:L,y:T,width:R-L,height:Bt-T});
+ el(g,'rect',{x:L,y:T,width:R-L,height:Bt-T,fill:'transparent'});
+ for(const v of xt){el(g,'line',{x1:X(v),x2:X(v),y1:T,y2:Bt,style:'stroke:var(--grid)'});el(g,'text',{x:X(v),y:Bt+15,'text-anchor':'middle'},v)}
+ for(const v of yt){el(g,'line',{x1:L,x2:R,y1:Y(v),y2:Y(v),style:'stroke:var(--grid)'});el(g,'text',{x:L-6,y:Y(v)+4,'text-anchor':'end'},v)}
+ el(g,'text',{x:(L+R)/2,y:296,'text-anchor':'middle'},xl);el(g,'text',{x:L,y:15},yl);
+ return{X,Y,g:el(g,'g',{'clip-path':'url(#'+id+')'})}}
+const a=frame($('A'),0,10.2,0,36,[0,2,4,6,8,10],[0,10,20,30],'x','y: data and current line','cA');
+for(const p of P)el(a.g,'circle',{cx:a.X(p[0]),cy:a.Y(p[1]),r:4,style:'fill:var(--pt)'});
+const line=el(a.g,'line',{style:'stroke:var(--path);stroke-width:2.5'});
+const q=frame($('B'),-4,4,-3,38,[-4,-2,0,2,4],[0,10,20,30],'m','b: drag or click to set the start','cB');
+let sx=0,sy=0,sxx=0,sxy=0;const n=P.length;for(const p of P){sx+=p[0];sy+=p[1];sxx+=p[0]*p[0];sxy+=p[0]*p[1]}
+const M=(n*sxy-sx*sy)/(n*sxx-sx*sx),C=(sy-M*sx)/n,al=sxx-sx*sx/n;
+for(const lv of[100,400,1000,2000,3500,6000,10000,16000]){let d='';for(let i=0;i<=120;i++){const t=i/120*2*Math.PI,u=Math.sqrt(lv/al)*Math.cos(t),v=Math.sqrt(lv/n)*Math.sin(t)-sx/n*u;d+=(i?'L':'M')+q.X(M+u).toFixed(1)+' '+q.Y(C+v).toFixed(1)}
+ el(q.g,'path',{d:d+'Z',style:'fill:none;stroke:var(--ring);stroke-width:.8'})}
+const trail=el(q.g,'polyline',{style:'fill:none;stroke:var(--path);stroke-width:2.5;stroke-linejoin:round'});
+el(q.g,'circle',{cx:q.X(M),cy:q.Y(C),r:6,style:'fill:none;stroke:var(--min);stroke-width:2.5'});
+el(q.g,'text',{x:q.X(M)+11,y:q.Y(C)-5},'minimum');
+const dot=el(q.g,'circle',{r:6,style:'fill:var(--path)'});
+let m0=.01,b0=.01,k=.0001,H=run(m0,b0,k),t=0,drag=false,raf=0,last=null;
+let play=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const at=u=>Math.min(H.length-1,Math.round(Math.pow(H.length,u)-1));
+const num=(v,d)=>Math.abs(v)>=1e6?v.toExponential(2):v.toFixed(d);
+function draw(){const i=at(t),m=H[i][0],b=H[i][1];
+ $('oi').textContent=i.toLocaleString('en-US')+(!drag&&i===H.length-1?end:'');$('om').textContent=num(m,3);$('ob').textContent=num(b,3);$('oc').textContent=num(cost(m,b),1);
+ line.setAttribute('x1',a.X(0));line.setAttribute('y1',a.Y(b));line.setAttribute('x2',a.X(10.2));line.setAttribute('y2',a.Y(m*10.2+b));
+ let s='',pr=-1;for(let j=0;j<=500;j++){const w=at(t*j/500);if(w!==pr){s+=q.X(H[w][0]).toFixed(1)+','+q.Y(H[w][1]).toFixed(1)+' ';pr=w}}
+ trail.setAttribute('points',s);dot.setAttribute('cx',q.X(m));dot.setAttribute('cy',q.Y(b));$('s').value=Math.round(t*1000);$('pl').textContent=play?'Pause':'Play'}
+function tick(now){if(!play)return;if(last!==null)t=Math.min(1,t+(now-last)/16000);last=now;if(t>=1)play=false;draw();if(play)raf=requestAnimationFrame(tick)}
+function stop(){play=false;cancelAnimationFrame(raf)}
+function go(){stop();play=true;last=null;draw();raf=requestAnimationFrame(tick)}
+function fresh(){H=run(m0,b0,k);t=0;go()}
+$('pl').onclick=()=>{if(play){stop();draw()}else{if(t>=1)t=0;go()}};
+$('rs').onclick=()=>{t=0;go()};
+$('s').oninput=e=>{stop();t=e.target.value/1000;draw()};
+$('k').oninput=e=>{k=e.target.value/100000;$('ko').textContent=k.toFixed(5)};
+$('k').onchange=fresh;
+const B=$('B');
+function pick(e){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(B.getScreenCTM().inverse());
+ const x=Math.max(L,Math.min(R,p.x)),y=Math.max(T,Math.min(Bt,p.y));
+ m0=Math.round((-4+(x-L)/(R-L)*8)*100)/100;b0=Math.round((-3+(Bt-y)/(Bt-T)*41)*100)/100;
+ H=[[m0,b0]];t=0;draw()}
+B.onpointerdown=e=>{stop();drag=true;B.setPointerCapture(e.pointerId);pick(e)};
+B.onpointermove=e=>{if(drag)pick(e)};
+B.onpointerup=B.onpointercancel=()=>{if(drag){drag=false;fresh()}};
+draw();if(play)raf=requestAnimationFrame(tick);
+}
+</script></body></html>
